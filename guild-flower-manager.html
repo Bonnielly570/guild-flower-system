@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>随意89公会花朵管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        // 初始化Tailwind配置
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#7C3AED',
+                        accent: '#EC4899',
+                        neutral: '#1F2937',
+                        'neutral-light': '#F3F4F6'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .tab-active {
+                @apply border-b-2 border-primary text-primary font-medium;
+            }
+            .card-shadow {
+                @apply shadow-md hover:shadow-lg transition-shadow duration-300;
+            }
+            .btn-primary {
+                @apply bg-primary hover:bg-primary/90 text-white font-medium py-3 px-4 rounded-md transition-all duration-300 active:scale-95;
+            }
+            .btn-secondary {
+                @apply bg-secondary hover:bg-secondary/90 text-white font-medium py-3 px-4 rounded-md transition-all duration-300 active:scale-95;
+            }
+            .btn-accent {
+                @apply bg-accent hover:bg-accent/90 text-white font-medium py-3 px-4 rounded-md transition-all duration-300 active:scale-95;
+            }
+            .btn-outline {
+                @apply border border-gray-300 hover:border-primary text-gray-700 hover:text-primary font-medium py-3 px-4 rounded-md transition-all duration-300 active:scale-95;
+            }
+            .admin-badge {
+                @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary;
+            }
+            .touch-friendly {
+                @apply min-h-[48px] min-w-[48px] cursor-pointer;
+            }
+            .mobile-input {
+                @apply py-3 text-base;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-pagelines text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-neutral">随意89公会花朵管理系统</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- 管理员登录/登出按钮 -->
+                <div id="admin-auth-area">
+                    <button id="admin-login-btn" class="btn-outline text-sm flex items-center touch-friendly">
+                        <i class="fa fa-lock mr-1"></i> 管理员登录
+                    </button>
+                </div>
+                <span id="data-last-update" class="text-sm text-gray-500 hidden md:inline">
+                    <i class="fa fa-refresh mr-1"></i>数据最后更新: 加载中...
+                </span>
+                <button id="save-data-btn" class="btn-outline text-sm flex items-center hidden md:flex touch-friendly">
+                    <i class="fa fa-save mr-1"></i> 保存数据
+                </button>
+            </div>
+            <button id="mobile-menu-btn" class="md:hidden text-gray-700 touch-friendly">
+                <i class="fa fa-bars text-xl"></i>
+            </button>
+        </div>
+        <!-- 移动端菜单 -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-100 px-4 py-2">
+            <div class="flex flex-col space-y-2 py-2">
+                <div class="flex justify-between items-center">
+                    <span id="mobile-data-last-update" class="text-sm text-gray-500">
+                        <i class="fa fa-refresh mr-1"></i>数据最后更新: 加载中...
+                    </span>
+                    <button id="mobile-save-data-btn" class="btn-outline text-sm flex items-center touch-friendly">
+                        <i class="fa fa-save mr-1"></i> 保存
+                    </button>
+                </div>
+                <div class="pt-2 border-t border-gray-100">
+                    <button id="mobile-admin-login-btn" class="btn-outline text-sm flex items-center w-full justify-center touch-friendly">
+                        <i class="fa fa-lock mr-1"></i> 管理员登录
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- 标签页导航 -->
+        <div class="border-b border-gray-200 mb-6">
+            <ul class="flex flex-wrap -mb-px" id="tab-nav">
+                <li class="mr-2">
+                    <button id="tab-1" class="tab-active py-3 px-4 text-sm focus:outline-none touch-friendly" onclick="switchTab(1)">
+                        <i class="fa fa-plus-circle mr-1"></i>花朵录入
+                    </button>
+                </li>
+                <li class="mr-2">
+                    <button id="tab-2" class="py-3 px-4 text-sm text-gray-500 hover:text-gray-700 focus:outline-none touch-friendly" onclick="switchTab(2)">
+                        <i class="fa fa-search mr-1"></i>花朵查询
+                    </button>
+                </li>
+                <li class="mr-2 admin-only-tab hidden">
+                    <button id="tab-3" class="py-3 px-4 text-sm text-gray-500 hover:text-gray-700 focus:outline-none touch-friendly" onclick="switchTab(3)">
+                        <i class="fa fa-pencil mr-1"></i>花朵管理
+                    </button>
+                </li>
+                <li class="admin-only-tab hidden">
+                    <button id="tab-4" class="py-3 px-4 text-sm text-gray-500 hover:text-gray-700 focus:outline-none touch-friendly" onclick="switchTab(4)">
+                        <i class="fa fa-users mr-1"></i>成员管理
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- 管理员提示 -->
+        <div id="admin-restricted-alert" class="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6 hidden">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fa fa-info-circle text-yellow-500"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm text-yellow-700">
+                        此功能仅管理员可访问。请点击右上角"管理员登录"按钮进行身份验证。
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 标签页内容 -->
+        <div class="tab-content">
+            <!-- 标签页1: 花朵录入 -->
+            <div id="content-1" class="tab-pane">
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa fa-plus-circle text-primary mr-2"></i>花朵录入
+                    </h2>
+                    <p class="text-gray-600 mb-6">请选择成员和拥有的花朵进行录入</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <!-- 成员选择 -->
+                        <div>
+                            <label for="member-select" class="block text-sm font-medium text-gray-700 mb-2">
+                                选择成员 <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <select id="member-select" class="block w-full pl-3 pr-10 mobile-input border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly">
+                                    <option value="">-- 请选择成员 --</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                    <i class="fa fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 花朵分类选择 -->
+                        <div>
+                            <label for="flower-category" class="block text-sm font-medium text-gray-700 mb-2">
+                                选择花朵分类 <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <select id="flower-category" class="block w-full pl-3 pr-10 mobile-input border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" onchange="loadFlowersByCategory()">
+                                    <option value="">-- 请选择花朵分类 --</option>
+                                    <option value="蓝花">蓝花</option>
+                                    <option value="紫花">紫花</option>
+                                    <option value="华品">华品</option>
+                                    <option value="仙品">仙品</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                    <i class="fa fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 花朵选择 (多选) -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            选择拥有的花朵 (可多选) <span class="text-red-500">*</span>
+                        </label>
+                        <div id="flower-selection-container" class="border border-gray-300 rounded-md p-4 max-h-60 overflow-y-auto bg-white -webkit-overflow-scrolling:touch;">
+                            <div class="text-gray-500 text-center py-8">
+                                <i class="fa fa-info-circle mr-2"></i>请先选择花朵分类
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-3">
+                        <button id="clear-selection-btn" class="btn-outline touch-friendly">
+                            <i class="fa fa-eraser mr-1"></i> 清空选择
+                        </button>
+                        <button id="submit-flowers-btn" class="btn-primary touch-friendly">
+                            <i class="fa fa-check mr-1"></i> 确认录入
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 录入结果展示 -->
+                <div id="entry-result" class="mt-6 hidden">
+                    <div class="bg-white rounded-lg p-6 card-shadow">
+                        <h3 class="text-md font-semibold mb-3 flex items-center">
+                            <i class="fa fa-list-alt text-primary mr-2"></i>录入结果
+                        </h3>
+                        <div id="result-message" class="p-4 rounded-md"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 标签页2: 花朵查询 -->
+            <div id="content-2" class="tab-pane hidden">
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa fa-search text-primary mr-2"></i>花朵查询
+                    </h2>
+                    <p class="text-gray-600 mb-6">通过花朵名称查询拥有该花朵的所有成员</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <!-- 花朵分类选择 -->
+                        <div>
+                            <label for="search-flower-category" class="block text-sm font-medium text-gray-700 mb-2">
+                                选择花朵分类 <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <select id="search-flower-category" class="block w-full pl-3 pr-10 mobile-input border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" onchange="loadSearchFlowersByCategory()">
+                                    <option value="">-- 请选择花朵分类 --</option>
+                                    <option value="蓝花">蓝花</option>
+                                    <option value="紫花">紫花</option>
+                                    <option value="华品">华品</option>
+                                    <option value="仙品">仙品</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                    <i class="fa fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 花朵选择 -->
+                        <div>
+                            <label for="search-flower-select" class="block text-sm font-medium text-gray-700 mb-2">
+                                选择花朵 <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <select id="search-flower-select" class="block w-full pl-3 pr-10 mobile-input border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly">
+                                    <option value="">-- 请先选择花朵分类 --</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                    <i class="fa fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 搜索按钮 -->
+                    <div class="flex justify-end mb-6">
+                        <button id="search-flowers-btn" class="btn-secondary touch-friendly">
+                            <i class="fa fa-search mr-1"></i> 查询拥有者
+                        </button>
+                    </div>
+
+                    <!-- 查询结果 -->
+                    <div id="search-result" class="hidden">
+                        <div class="border-t border-gray-200 pt-4">
+                            <h3 class="text-md font-semibold mb-3 flex items-center">
+                                <i class="fa fa-users text-primary mr-2"></i>
+                                <span id="flower-owner-title">查询结果</span>
+                            </h3>
+                            <div id="flower-owners-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                                <!-- 拥有者列表将在这里动态生成 -->
+                            </div>
+                            <div id="no-owners-message" class="text-gray-500 text-center py-6 hidden">
+                                <i class="fa fa-info-circle mr-2"></i>暂无成员拥有此花朵
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 标签页3: 花朵管理 (管理员专用) -->
+            <div id="content-3" class="tab-pane hidden admin-only-content">
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold flex items-center">
+                            <i class="fa fa-pencil text-primary mr-2"></i>花朵管理
+                            <span class="admin-badge ml-2">管理员专用</span>
+                        </h2>
+                    </div>
+                    <p class="text-gray-600 mb-6">管理花朵分类和花朵信息，包括新增花朵</p>
+
+                    <!-- 新增花朵表单 -->
+                    <div class="mb-8">
+                        <h3 class="text-md font-semibold mb-4 flex items-center">
+                            <i class="fa fa-plus text-accent mr-2"></i>新增花朵
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="new-flower-category" class="block text-sm font-medium text-gray-700 mb-2">
+                                    花朵分类 <span class="text-red-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <select id="new-flower-category" class="block w-full pl-3 pr-10 mobile-input border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly">
+                                        <option value="蓝花">蓝花</option>
+                                        <option value="紫花">紫花</option>
+                                        <option value="华品">华品</option>
+                                        <option value="仙品">仙品</option>
+                                    </select>
+                                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                        <i class="fa fa-chevron-down text-xs"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="new-flower-name" class="block text-sm font-medium text-gray-700 mb-2">
+                                    花朵名称 <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" id="new-flower-name" class="block w-full pl-3 pr-10 mobile-input border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" placeholder="请输入花朵名称">
+                            </div>
+                        </div>
+                        <div class="mt-4 flex justify-end">
+                            <button id="add-flower-btn" class="btn-accent touch-friendly">
+                                <i class="fa fa-plus-circle mr-1"></i> 新增花朵
+                            </button>
+                        </div>
+                        <div id="add-flower-message" class="mt-4 p-3 rounded-md hidden"></div>
+                    </div>
+
+                    <!-- 花朵列表展示 -->
+                    <div>
+                        <h3 class="text-md font-semibold mb-4 flex items-center">
+                            <i class="fa fa-list text-primary mr-2"></i>花朵列表
+                        </h3>
+                        <div class="mb-4">
+                            <label for="view-flower-category" class="block text-sm font-medium text-gray-700 mb-2">
+                                选择分类查看
+                            </label>
+                            <div class="relative w-48">
+                                <select id="view-flower-category" class="block w-full pl-3 pr-10 mobile-input border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" onchange="loadFlowerList()">
+                                    <option value="蓝花">蓝花</option>
+                                    <option value="紫花">紫花</option>
+                                    <option value="华品">华品</option>
+                                    <option value="仙品">仙品</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                    <i class="fa fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="flower-list-container" class="border border-gray-200 rounded-md overflow-hidden">
+                            <div class="bg-gray-50 px-4 py-3 flex justify-between items-center border-b border-gray-200">
+                                <span class="font-medium text-gray-700">花朵名称</span>
+                                <span class="font-medium text-gray-700">操作</span>
+                            </div>
+                            <div id="flower-list" class="divide-y divide-gray-200 max-h-80 overflow-y-auto -webkit-overflow-scrolling:touch;">
+                                <!-- 花朵列表将在这里动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 标签页4: 成员管理 (管理员专用) -->
+            <div id="content-4" class="tab-pane hidden admin-only-content">
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold flex items-center">
+                            <i class="fa fa-users text-primary mr-2"></i>成员管理
+                            <span class="admin-badge ml-2">管理员专用</span>
+                        </h2>
+                    </div>
+                    <p class="text-gray-600 mb-6">管理公会成员信息，包括新增和删除成员</p>
+
+                    <!-- 新增成员表单 -->
+                    <div class="mb-8">
+                        <h3 class="text-md font-semibold mb-4 flex items-center">
+                            <i class="fa fa-plus text-accent mr-2"></i>新增成员
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="new-member-name" class="block text-sm font-medium text-gray-700 mb-2">
+                                    成员游戏名 <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" id="new-member-name" class="block w-full pl-3 pr-10 mobile-input border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" placeholder="例如: s123.玩家名称">
+                            </div>
+                        </div>
+                        <div class="mt-4 flex justify-end">
+                            <button id="add-member-btn" class="btn-accent touch-friendly">
+                                <i class="fa fa-user-plus mr-1"></i> 新增成员
+                            </button>
+                        </div>
+                        <div id="add-member-message" class="mt-4 p-3 rounded-md hidden"></div>
+                    </div>
+
+                    <!-- 成员列表展示 -->
+                    <div>
+                        <h3 class="text-md font-semibold mb-4 flex items-center">
+                            <i class="fa fa-list text-primary mr-2"></i>成员列表
+                        </h3>
+                        <div class="mb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                            <span class="text-sm text-gray-500">共 <span id="member-count">0</span> 名成员</span>
+                            <div class="relative w-full sm:w-48">
+                                <input type="text" id="member-search" class="block w-full pl-10 pr-3 mobile-input text-sm border-gray-300 focus:outline-none focus:ring-primary focus:border-primary rounded-md touch-friendly" placeholder="搜索成员...">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fa fa-search text-gray-400"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="member-list-container" class="border border-gray-200 rounded-md overflow-hidden">
+                            <div class="bg-gray-50 px-4 py-3 flex justify-between items-center border-b border-gray-200">
+                                <span class="font-medium text-gray-700">成员名称</span>
+                                <span class="font-medium text-gray-700">操作</span>
+                            </div>
+                            <div id="member-list" class="divide-y divide-gray-200 max-h-96 overflow-y-auto -webkit-overflow-scrolling:touch;">
+                                <!-- 成员列表将在这里动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 mt-10">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="text-sm text-gray-500 mb-4 md:mb-0">
+                    © 2025 随意89公会花朵管理系统 | 数据保存在本地浏览器
+                </div>
+                <div class="flex space-x-4">
+                    <button id="export-data-btn" class="text-sm text-gray-500 hover:text-primary flex items-center touch-friendly">
+                        <i class="fa fa-download mr-1"></i> 导出数据
+                    </button>
+                    <button id="import-data-btn" class="text-sm text-gray-500 hover:text-primary flex items-center touch-friendly">
+                        <i class="fa fa-upload mr-1"></i> 导入数据
+                    </button>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData()">
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 管理员登录模态框 -->
+    <div id="admin-login-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg max-w-md w-full mx-4 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-medium text-gray-900">管理员登录</h3>
+                <button id="close-login-modal" class="text-gray-400 hover:text-gray-500 touch-friendly">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <div class="mb-4">
+                    <label for="admin-password" class="block text-sm font-medium text-gray-700 mb-2">
+                        管理员密码
+                    </label>
+                    <input type="password" id="admin-password" class="block w-full pl-3 pr-3 mobile-input text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" placeholder="请输入管理员密码">
+                    <p id="login-error" class="mt-1 text-sm text-red-600 hidden">密码错误，请重试</p>
+                    <p class="mt-2 text-xs text-gray-500">
+                        默认密码：admin123（建议登录后修改）
+                    </p>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <input id="remember-admin" type="checkbox" class="h-5 w-5 text-primary focus:ring-primary border-gray-300 rounded touch-friendly">
+                        <label for="remember-admin" class="ml-2 block text-sm text-gray-700">
+                            记住登录状态
+                        </label>
+                    </div>
+                    <button id="submit-login-btn" class="btn-primary touch-friendly">
+                        登录
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理员设置模态框 -->
+    <div id="admin-settings-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg max-w-md w-full mx-4 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-medium text-gray-900">管理员设置</h3>
+                <button id="close-settings-modal" class="text-gray-400 hover:text-gray-500 touch-friendly">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <div class="mb-4">
+                    <label for="current-password" class="block text-sm font-medium text-gray-700 mb-2">
+                        当前密码
+                    </label>
+                    <input type="password" id="current-password" class="block w-full pl-3 pr-3 mobile-input text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" placeholder="请输入当前密码">
+                </div>
+                <div class="mb-4">
+                    <label for="new-password" class="block text-sm font-medium text-gray-700 mb-2">
+                        新密码
+                    </label>
+                    <input type="password" id="new-password" class="block w-full pl-3 pr-3 mobile-input text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" placeholder="请输入新密码（至少6位）">
+                </div>
+                <div class="mb-4">
+                    <label for="confirm-password" class="block text-sm font-medium text-gray-700 mb-2">
+                        确认新密码
+                    </label>
+                    <input type="password" id="confirm-password" class="block w-full pl-3 pr-3 mobile-input text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md touch-friendly" placeholder="请再次输入新密码">
+                </div>
+                <div id="password-error" class="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-md hidden"></div>
+                <div id="password-success" class="mb-4 p-3 bg-green-50 text-green-600 text-sm rounded-md hidden"></div>
+                <div class="flex justify-end">
+                    <button id="cancel-password-btn" class="btn-outline mr-3 touch-friendly">
+                        取消
+                    </button>
+                    <button id="submit-password-btn" class="btn-primary touch-friendly">
+                        保存修改
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据导入导出模态框 -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg max-w-md w-full mx-4 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 id="modal-title" class="text-lg font-medium text-gray-900">数据操作</h3>
+                <button id="close-modal" class="text-gray-400 hover:text-gray-500 touch-friendly">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div id="modal-content" class="px-6 py-4">
+                <!-- 模态框内容将在这里动态生成 -->
+            </div>
+            <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-end">
+                <button id="modal-cancel" class="btn-outline mr-3 touch-friendly">取消</button>
+                <button id="modal-confirm" class="btn-primary touch-friendly">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局数据存储
+        let guildData = {
+            members: [],
+            flowers: {
+                "蓝花": [],
+                "紫花": [],
+                "华品": [],
+                "仙品": []
+            },
+            flower_owners: {},
+            lastUpdate: new Date().toLocaleString()
+        };
+
+        // 管理员状态
+        let adminState = {
+            isAuthenticated: false,
+            password: "admin123", // 默认管理员密码
+            remember: false
+        };
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载管理员状态
+            loadAdminState();
+            
+            // 加载初始数据
+            loadInitialData();
+            
+            // 初始化事件监听
+            initEventListeners();
+            
+            // 添加触摸反馈
+            addTouchFeedback();
+            
+            // 更新数据最后更新时间
+            updateLastUpdateTime();
+            
+            // 更新管理员界面状态
+            updateAdminUI();
+        });
+
+        // 添加触摸反馈效果
+        function addTouchFeedback() {
+            const touchElements = document.querySelectorAll('button, a, select, input[type="checkbox"]');
+            
+            touchElements.forEach(el => {
+                el.addEventListener('touchstart', () => {
+                    el.classList.add('opacity-80');
+                });
+                
+                el.addEventListener('touchend', () => {
+                    el.classList.remove('opacity-80');
+                });
+                
+                el.addEventListener('touchcancel', () => {
+                    el.classList.remove('opacity-80');
+                });
+            });
+        }
+
+        // 加载管理员状态
+        function loadAdminState() {
+            const savedAdminState = localStorage.getItem('guildAdminState');
+            if (savedAdminState) {
+                try {
+                    const parsedState = JSON.parse(savedAdminState);
+                    adminState.isAuthenticated = parsedState.isAuthenticated || false;
+                    adminState.password = parsedState.password || "admin123";
+                    adminState.remember = parsedState.remember || false;
+                } catch (e) {
+                    console.error("Failed to load admin state:", e);
+                }
+            }
+        }
+
+        // 保存管理员状态
+        function saveAdminState() {
+            try {
+                localStorage.setItem('guildAdminState', JSON.stringify({
+                    isAuthenticated: adminState.isAuthenticated,
+                    password: adminState.password,
+                    remember: adminState.remember
+                }));
+            } catch (e) {
+                console.error("Failed to save admin state:", e);
+            }
+        }
+
+        // 更新管理员界面状态
+        function updateAdminUI() {
+            const adminTabs = document.querySelectorAll('.admin-only-tab');
+            const adminContents = document.querySelectorAll('.admin-only-content');
+            const adminAuthArea = document.getElementById('admin-auth-area');
+            const adminLoginBtn = document.getElementById('admin-login-btn');
+            const mobileAdminLoginBtn = document.getElementById('mobile-admin-login-btn');
+            
+            if (adminState.isAuthenticated) {
+                // 管理员已登录
+                adminTabs.forEach(tab => tab.classList.remove('hidden'));
+                adminContents.forEach(content => content.classList.remove('hidden'));
+                
+                // 更新登录按钮为登出按钮
+                adminAuthArea.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span class="admin-badge">管理员</span>
+                        <button id="admin-logout-btn" class="btn-outline text-sm flex items-center touch-friendly">
+                            <i class="fa fa-user mr-1"></i> 管理员操作
+                        </button>
+                    </div>
+                `;
+                
+                // 绑定管理员操作按钮事件
+                document.getElementById('admin-logout-btn').addEventListener('click', showAdminActions);
+                
+                // 移动端也更新
+                mobileAdminLoginBtn.innerHTML = '<i class="fa fa-user mr-1"></i> 管理员操作';
+                mobileAdminLoginBtn.onclick = showAdminActions;
+                
+            } else {
+                // 管理员未登录
+                adminTabs.forEach(tab => tab.classList.add('hidden'));
+                
+                // 确保管理员内容被隐藏
+                adminContents.forEach(content => content.classList.add('hidden'));
+                
+                // 恢复登录按钮
+                adminAuthArea.innerHTML = `
+                    <button id="admin-login-btn" class="btn-outline text-sm flex items-center touch-friendly">
+                        <i class="fa fa-lock mr-1"></i> 管理员登录
+                    </button>
+                `;
+                
+                // 绑定登录按钮事件
+                document.getElementById('admin-login-btn').addEventListener('click', openAdminLoginModal);
+                
+                // 移动端也恢复
+                mobileAdminLoginBtn.innerHTML = '<i class="fa fa-lock mr-1"></i> 管理员登录';
+                mobileAdminLoginBtn.onclick = openAdminLoginModal;
+            }
+        }
+
+        // 显示管理员操作选项
+        function showAdminActions() {
+            // 显示模态框
+            const modal = document.getElementById('modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+            
+            modalTitle.textContent = '管理员操作';
+            modalContent.innerHTML = `
+                <div class="space-y-4">
+                    <button id="change-password-btn" class="w-full text-left px-4 py-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors">
+                        <i class="fa fa-key text-primary mr-2"></i>修改密码
+                    </button>
+                    <button id="logout-btn" class="w-full text-left px-4 py-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors">
+                        <i class="fa fa-sign-out text-red-500 mr-2"></i>退出登录
+                    </button>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+            
+            // 绑定按钮事件
+            document.getElementById('change-password-btn').addEventListener('click', function() {
+                modal.classList.add('hidden');
+                openAdminSettingsModal();
+            });
+            
+            document.getElementById('logout-btn').addEventListener('click', function() {
+                modal.classList.add('hidden');
+                adminState.isAuthenticated = false;
+                saveAdminState();
+                updateAdminUI();
+                
+                // 显示登出成功提示
+                showNotification('已成功退出管理员登录');
+            });
+        }
+
+        // 加载初始数据
+        function loadInitialData() {
+            const savedData = localStorage.getItem('guildData');
+            if (savedData) {
+                try {
+                    const parsedData = JSON.parse(savedData);
+                    guildData = {
+                        members: parsedData.members || [],
+                        flowers: parsedData.flowers || { "蓝花": [], "紫花": [], "华品": [], "仙品": [] },
+                        flower_owners: parsedData.flower_owners || {},
+                        lastUpdate: parsedData.lastUpdate || new Date().toLocaleString()
+                    };
+                } catch (e) {
+                    console.error("Failed to load data:", e);
+                    // 使用默认数据
+                    initializeDefaultData();
+                }
+            } else {
+                // 初始化默认数据
+                initializeDefaultData();
+            }
+            
+            // 更新成员选择框
+            updateMemberSelect();
+            
+            // 加载花朵列表
+            loadFlowerList();
+            
+            // 更新成员列表
+            updateMemberList();
+            
+            // 更新成员计数
+            updateMemberCount();
+        }
+
+        // 初始化默认数据
+        function initializeDefaultData() {
+            // 添加默认成员
+            guildData.members = [
+                "s1.会长",
+                "s2.副会长",
+                "s3.成员一",
+                "s4.成员二",
+                "s5.成员三"
+            ];
+            
+            // 添加默认花朵
+            guildData.flowers = {
+                "蓝花": ["蓝花1", "蓝花2", "蓝花3", "蓝花4", "蓝花5"],
+                "紫花": ["紫花1", "紫花2", "紫花3", "紫花4", "紫花5"],
+                "华品": ["华品1", "华品2", "华品3"],
+                "仙品": ["仙品1", "仙品2"]
+            };
+            
+            // 保存默认数据
+            saveData();
+        }
+
+        // 保存数据到本地存储
+        function saveData() {
+            try {
+                guildData.lastUpdate = new Date().toLocaleString();
+                localStorage.setItem('guildData', JSON.stringify(guildData));
+                updateLastUpdateTime();
+                
+                // 显示保存成功提示
+                showNotification('数据已成功保存');
+            } catch (e) {
+                console.error("保存数据失败:", e);
+                showNotification('保存失败，请重试', 'error');
+            }
+        }
+
+        // 显示通知提示
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+            
+            notification.className = `fixed bottom-4 left-1/2 transform -translate-x-1/2 ${bgColor} text-white px-4 py-3 rounded-md z-50 shadow-lg transition-all duration-300 opacity-0`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // 显示通知
+            setTimeout(() => {
+                notification.classList.remove('opacity-0');
+                notification.classList.add('opacity-100');
+            }, 10);
+            
+            // 3秒后隐藏通知
+            setTimeout(() => {
+                notification.classList.remove('opacity-100');
+                notification.classList.add('opacity-0');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // 更新数据最后更新时间显示
+        function updateLastUpdateTime() {
+            document.getElementById('data-last-update').innerHTML = 
+                `<i class="fa fa-refresh mr-1"></i>数据最后更新: ${guildData.lastUpdate}`;
+            document.getElementById('mobile-data-last-update').innerHTML = 
+                `<i class="fa fa-refresh mr-1"></i>数据最后更新: ${guildData.lastUpdate}`;
+        }
+
+        // 切换标签页
+        function switchTab(tabIndex) {
+            // 隐藏所有标签页内容
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.add('hidden');
+            });
+            
+            // 移除所有标签页的激活状态
+            document.querySelectorAll('#tab-nav button').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-gray-500', 'hover:text-gray-700');
+            });
+            
+            // 显示选中的标签页内容
+            document.getElementById(`content-${tabIndex}`).classList.remove('hidden');
+            
+            // 设置选中标签页的激活状态
+            const activeTab = document.getElementById(`tab-${tabIndex}`);
+            activeTab.classList.add('tab-active');
+            activeTab.classList.remove('text-gray-500', 'hover:text-gray-700');
+            
+            // 如果是管理员标签页且未登录，显示提示
+            if ((tabIndex === 3 || tabIndex === 4) && !adminState.isAuthenticated) {
+                document.getElementById('admin-restricted-alert').classList.remove('hidden');
+            } else {
+                document.getElementById('admin-restricted-alert').classList.add('hidden');
+            }
+        }
+
+        // 更新成员选择框
+        function updateMemberSelect() {
+            const memberSelect = document.getElementById('member-select');
+            // 保存当前选中的值
+            const currentValue = memberSelect.value;
+            
+            // 清空选择框
+            memberSelect.innerHTML = '<option value="">-- 请选择成员 --</option>';
+            
+            // 添加成员选项
+            guildData.members.forEach(member => {
+                const option = document.createElement('option');
+                option.value = member;
+                option.textContent = member;
+                memberSelect.appendChild(option);
+            });
+            
+            // 恢复选中值
+            if (currentValue) {
+                memberSelect.value = currentValue;
+            }
+        }
+
+        // 根据分类加载花朵
+        function loadFlowersByCategory() {
+            const category = document.getElementById('flower-category').value;
+            const container = document.getElementById('flower-selection-container');
+            
+            if (!category) {
+                container.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fa fa-info-circle mr-2"></i>请先选择花朵分类
+                    </div>
+                `;
+                return;
+            }
+            
+            const flowers = guildData.flowers[category] || [];
+            
+            if (flowers.length === 0) {
+                container.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fa fa-info-circle mr-2"></i>该分类下暂无花朵，请联系管理员添加
+                    </div>
+                `;
+                return;
+            }
+            
+            // 生成花朵复选框
+            let html = '';
+            flowers.forEach(flower => {
+                html += `
+                    <div class="flex items-center mb-2">
+                        <input type="checkbox" id="flower-${flower}" name="flowers" value="${flower}" class="h-5 w-5 text-primary focus:ring-primary border-gray-300 rounded touch-friendly">
+                        <label for="flower-${flower}" class="ml-2 block text-gray-700">${flower}</label>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // 根据分类加载搜索用的花朵
+        function loadSearchFlowersByCategory() {
+            const category = document.getElementById('search-flower-category').value;
+            const select = document.getElementById('search-flower-select');
+            
+            // 清空选择框
+            select.innerHTML = '';
+            
+            if (!category) {
+                select.innerHTML = '<option value="">-- 请先选择花朵分类 --</option>';
+                return;
+            }
+            
+            const flowers = guildData.flowers[category] || [];
+            
+            if (flowers.length === 0) {
+                select.innerHTML = '<option value="">该分类下暂无花朵</option>';
+                return;
+            }
+            
+            // 添加花朵选项
+            select.innerHTML = '<option value="">-- 请选择花朵 --</option>';
+            flowers.forEach(flower => {
+                const option = document.createElement('option');
+                option.value = flower;
+                option.textContent = flower;
+                select.appendChild(option);
+            });
+        }
+
+        // 提交花朵录入
+        function submitFlowerEntry() {
+            const member = document.getElementById('member-select').value;
+            const category = document.getElementById('flower-category').value;
+            const selectedFlowers = Array.from(document.querySelectorAll('input[name="flowers"]:checked')).map(el => el.value);
+            
+            // 验证输入
+            if (!member) {
+                showNotification('请选择成员', 'error');
+                return;
+            }
+            
+            if (!category) {
+                showNotification('请选择花朵分类', 'error');
+                return;
+            }
+            
+            if (selectedFlowers.length === 0) {
+                showNotification('请至少选择一种花朵', 'error');
+                return;
+            }
+            
+            // 确保成员在flower_owners中有记录
+            if (!guildData.flower_owners[member]) {
+                guildData.flower_owners[member] = {};
+            }
+            
+            // 更新成员拥有的花朵
+            guildData.flower_owners[member][category] = selectedFlowers;
+            
+            // 保存数据
+            saveData();
+            
+            // 显示结果
+            const resultMessage = document.getElementById('result-message');
+            resultMessage.className = 'p-4 rounded-md bg-green-50 border border-green-200 text-green-700';
+            resultMessage.innerHTML = `
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fa fa-check-circle text-green-500"></i>
+                    </div>
+                    <div class="ml-3">
+                        <p>成功为 <strong>${member}</strong> 录入 ${category}:</p>
+                        <ul class="mt-2 list-disc list-inside">
+                            ${selectedFlowers.map(flower => `<li>${flower}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('entry-result').classList.remove('hidden');
+            
+            // 滚动到结果区域（移动端）
+            document.getElementById('entry-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 清空花朵选择
+        function clearFlowerSelection() {
+            document.querySelectorAll('input[name="flowers"]:checked').forEach(checkbox => {
+                checkbox.checked = false;
+            });
+        }
+
+        // 搜索花朵拥有者
+        function searchFlowerOwners() {
+            const category = document.getElementById('search-flower-category').value;
+            const flower = document.getElementById('search-flower-select').value;
+            
+            // 验证输入
+            if (!category) {
+                showNotification('请选择花朵分类', 'error');
+                return;
+            }
+            
+            if (!flower) {
+                showNotification('请选择花朵', 'error');
+                return;
+            }
+            
+            // 查找拥有该花朵的成员
+            const owners = [];
+            for (const [member, categories] of Object.entries(guildData.flower_owners)) {
+                if (categories[category] && categories[category].includes(flower)) {
+                    owners.push(member);
+                }
+            }
+            
+            // 显示结果
+            const resultContainer = document.getElementById('search-result');
+            const ownersList = document.getElementById('flower-owners-list');
+            const noOwnersMessage = document.getElementById('no-owners-message');
+            const ownerTitle = document.getElementById('flower-owner-title');
+            
+            ownerTitle.textContent = `${category}【${flower}】的拥有者 (${owners.length}人)`;
+            
+            if (owners.length === 0) {
+                ownersList.innerHTML = '';
+                noOwnersMessage.classList.remove('hidden');
+            } else {
+                noOwnersMessage.classList.add('hidden');
+                ownersList.innerHTML = '';
+                
+                // 生成拥有者列表
+                owners.forEach(member => {
+                    const memberElement = document.createElement('div');
+                    memberElement.className = 'bg-gray-50 p-3 rounded-md text-center';
+                    memberElement.innerHTML = `
+                        <div class="font-medium">${member}</div>
+                    `;
+                    ownersList.appendChild(memberElement);
+                });
+            }
+            
+            resultContainer.classList.remove('hidden');
+            
+            // 滚动到结果区域（移动端）
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 加载花朵列表
+        function loadFlowerList() {
+            const category = document.getElementById('view-flower-category').value;
+            const flowerList = document.getElementById('flower-list');
+            
+            const flowers = guildData.flowers[category] || [];
+            
+            if (flowers.length === 0) {
+                flowerList.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fa fa-info-circle mr-2"></i>该分类下暂无花朵
+                    </div>
+                `;
+                return;
+            }
+            
+            // 生成花朵列表
+            let html = '';
+            flowers.forEach(flower => {
+                html += `
+                    <div class="px-4 py-3 flex justify-between items-center">
+                        <span>${flower}</span>
+                        <button class="text-red-500 hover:text-red-700 focus:outline-none" onclick="deleteFlower('${category}', '${flower}')">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            
+            flowerList.innerHTML = html;
+        }
+
+        // 添加新花朵
+        function addNewFlower() {
+            const category = document.getElementById('new-flower-category').value;
+            const name = document.getElementById('new-flower-name').value.trim();
+            
+            // 验证输入
+            if (!name) {
+                showNotification('请输入花朵名称', 'error');
+                return;
+            }
+            
+            // 检查花朵是否已存在
+            if (guildData.flowers[category].includes(name)) {
+                showNotification('该花朵已存在', 'error');
+                return;
+            }
+            
+            // 添加新花朵
+            guildData.flowers[category].push(name);
+            // 排序
+            guildData.flowers[category].sort();
+            
+            // 保存数据
+            saveData();
+            
+            // 更新花朵列表
+            loadFlowerList();
+            
+            // 清空输入框
+            document.getElementById('new-flower-name').value = '';
+            
+            // 显示成功消息
+            showNotification(`已成功添加新花朵: ${name}`);
+        }
+
+        // 删除花朵
+        function deleteFlower(category, flower) {
+            // 显示确认对话框
+            const modal = document.getElementById('modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+            
+            modalTitle.textContent = '确认删除';
+            modalContent.innerHTML = `
+                <p>您确定要删除 <strong>${category}</strong> 分类下的 <strong>${flower}</strong> 吗？</p>
+                <p class="text-red-500 text-sm mt-2">此操作将同时删除所有成员拥有该花朵的记录</p>
+            `;
+            
+            modal.classList.remove('hidden');
+            
+            // 重新绑定确认按钮事件
+            const confirmBtn = document.getElementById('modal-confirm');
+            confirmBtn.onclick = function() {
+                // 从花朵列表中删除
+                guildData.flowers[category] = guildData.flowers[category].filter(f => f !== flower);
+                
+                // 删除所有成员拥有该花朵的记录
+                for (const member in guildData.flower_owners) {
+                    if (guildData.flower_owners[member][category]) {
+                        guildData.flower_owners[member][category] = 
+                            guildData.flower_owners[member][category].filter(f => f !== flower);
+                        
+                        // 如果该分类下没有花朵了，删除该分类
+                        if (guildData.flower_owners[member][category].length === 0) {
+                            delete guildData.flower_owners[member][category];
+                        }
+                    }
+                }
+                
+                // 保存数据
+                saveData();
+                
+                // 更新花朵列表
+                loadFlowerList();
+                
+                // 关闭模态框
+                modal.classList.add('hidden');
+                
+                // 显示成功消息
+                showNotification(`已成功删除花朵: ${flower}`);
+            };
+        }
+
+        // 更新成员列表
+        function updateMemberList(searchTerm = '') {
+            const memberList = document.getElementById('member-list');
+            let members = [...guildData.members];
+            
+            // 搜索过滤
+            if (searchTerm) {
+                const term = searchTerm.toLowerCase();
+                members = members.filter(member => member.toLowerCase().includes(term));
+            }
+            
+            if (members.length === 0) {
+                memberList.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fa fa-info-circle mr-2"></i>暂无成员数据
+                    </div>
+                `;
+                return;
+            }
+            
+            // 生成成员列表
+            let html = '';
+            members.forEach(member => {
+                html += `
+                    <div class="px-4 py-3 flex justify-between items-center">
+                        <span>${member}</span>
+                        <button class="text-red-500 hover:text-red-700 focus:outline-none" onclick="deleteMember('${member}')">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            
+            memberList.innerHTML = html;
+        }
+
+        // 更新成员计数
+        function updateMemberCount() {
+            document.getElementById('member-count').textContent = guildData.members.length;
+        }
+
+        // 添加新成员
+        function addNewMember() {
+            const name = document.getElementById('new-member-name').value.trim();
+            
+            // 验证输入
+            if (!name) {
+                showNotification('请输入成员名称', 'error');
+                return;
+            }
+            
+            // 检查成员是否已存在
+            if (guildData.members.includes(name)) {
+                showNotification('该成员已存在', 'error');
+                return;
+            }
+            
+            // 添加新成员
+            guildData.members.push(name);
+            // 排序
+            guildData.members.sort();
+            
+            // 保存数据
+            saveData();
+            
+            // 更新成员列表和选择框
+            updateMemberList();
+            updateMemberSelect();
+            updateMemberCount();
+            
+            // 清空输入框
+            document.getElementById('new-member-name').value = '';
+            
+            // 显示成功消息
+            showNotification(`已成功添加新成员: ${name}`);
+        }
+
+        // 删除成员
+        function deleteMember(member) {
+            // 显示确认对话框
+            const modal = document.getElementById('modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+            
+            modalTitle.textContent = '确认删除';
+            modalContent.innerHTML = `
+                <p>您确定要删除成员 <strong>${member}</strong> 吗？</p>
+                <p class="text-red-500 text-sm mt-2">此操作将同时删除该成员的所有花朵记录</p>
+            `;
+            
+            modal.classList.remove('hidden');
+            
+            // 重新绑定确认按钮事件
+            const confirmBtn = document.getElementById('modal-confirm');
+            confirmBtn.onclick = function() {
+                // 从成员列表中删除
+                guildData.members = guildData.members.filter(m => m !== member);
+                
+                // 删除该成员的花朵记录
+                delete guildData.flower_owners[member];
+                
+                // 保存数据
+                saveData();
+                
+                // 更新成员列表、选择框和计数
+                updateMemberList();
+                updateMemberSelect();
+                updateMemberCount();
+                
+                // 关闭模态框
+                modal.classList.add('hidden');
+                
+                // 显示成功消息
+                showNotification(`已成功删除成员: ${member}`);
+            };
+        }
+
+        // 打开管理员登录模态框
+        function openAdminLoginModal() {
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+            document.getElementById('admin-password').focus();
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        // 关闭管理员登录模态框
+        function closeAdminLoginModal() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+            document.getElementById('admin-password').value = '';
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        // 提交管理员登录
+        function submitAdminLogin() {
+            const password = document.getElementById('admin-password').value;
+            const remember = document.getElementById('remember-admin').checked;
+            
+            if (password === adminState.password) {
+                // 登录成功
+                adminState.isAuthenticated = true;
+                adminState.remember = remember;
+                saveAdminState();
+                closeAdminLoginModal();
+                updateAdminUI();
+                showNotification('管理员登录成功');
+            } else {
+                // 登录失败
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        // 打开管理员设置模态框
+        function openAdminSettingsModal() {
+            document.getElementById('admin-settings-modal').classList.remove('hidden');
+            document.getElementById('current-password').focus();
+            document.getElementById('password-error').classList.add('hidden');
+            document.getElementById('password-success').classList.add('hidden');
+        }
+
+        // 关闭管理员设置模态框
+        function closeAdminSettingsModal() {
+            document.getElementById('admin-settings-modal').classList.add('hidden');
+            document.getElementById('current-password').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+            document.getElementById('password-error').classList.add('hidden');
+            document.getElementById('password-success').classList.add('hidden');
+        }
+
+        // 提交密码修改
+        function submitPasswordChange() {
+            const currentPassword = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const errorElement = document.getElementById('password-error');
+            const successElement = document.getElementById('password-success');
+            
+            // 重置消息
+            errorElement.classList.add('hidden');
+            successElement.classList.add('hidden');
+            
+            // 验证
+            if (currentPassword !== adminState.password) {
+                errorElement.textContent = '当前密码不正确';
+                errorElement.classList.remove('hidden');
+                return;
+            }
+            
+            if (newPassword.length < 6) {
+                errorElement.textContent = '新密码长度至少为6位';
+                errorElement.classList.remove('hidden');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                errorElement.textContent = '两次输入的新密码不一致';
+                errorElement.classList.remove('hidden');
+                return;
+            }
+            
+            // 更新密码
+            adminState.password = newPassword;
+            saveAdminState();
+            
+            // 显示成功消息
+            successElement.textContent = '密码已成功修改';
+            successElement.classList.remove('hidden');
+            
+            // 清空输入框
+            document.getElementById('current-password').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+            
+            // 3秒后关闭模态框
+            setTimeout(closeAdminSettingsModal, 1500);
+        }
+
+        // 导出数据
+        function exportData() {
+            try {
+                const dataStr = JSON.stringify(guildData, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                
+                const exportFileDefaultName = `guild-flowers-data-${new Date().toISOString().slice(0,10)}.json`;
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+                
+                showNotification('数据导出成功');
+            } catch (e) {
+                console.error("导出数据失败:", e);
+                showNotification('数据导出失败，请重试', 'error');
+            }
+        }
+
+        // 导入数据
+        function importData() {
+            const fileInput = document.getElementById('import-file');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                return;
+            }
+            
+            // 验证文件类型
+            if (file.type !== 'application/json' && !file.name.endsWith('.json')) {
+                showNotification('请选择JSON格式的文件', 'error');
+                fileInput.value = '';
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    
+                    // 验证数据结构
+                    if (!importedData.members || !importedData.flowers || !importedData.flower_owners) {
+                        throw new Error('数据结构不正确');
+                    }
+                    
+                    // 确认导入
+                    const modal = document.getElementById('modal');
+                    const modalTitle = document.getElementById('modal-title');
+                    const modalContent = document.getElementById('modal-content');
+                    
+                    modalTitle.textContent = '确认导入';
+                    modalContent.innerHTML = `
+                        <p>您确定要导入数据吗？</p>
+                        <p class="text-red-500 text-sm mt-2">此操作将覆盖当前所有数据</p>
+                    `;
+                    
+                    modal.classList.remove('hidden');
+                    
+                    // 重新绑定确认按钮事件
+                    const confirmBtn = document.getElementById('modal-confirm');
+                    confirmBtn.onclick = function() {
+                        // 更新数据
+                        guildData = importedData;
+                        guildData.lastUpdate = new Date().toLocaleString();
+                        saveData();
+                        
+                        // 更新界面
+                        updateMemberList();
+                        updateMemberSelect();
+                        updateMemberCount();
+                        loadFlowerList();
+                        loadFlowersByCategory();
+                        loadSearchFlowersByCategory();
+                        
+                        // 关闭模态框
+                        modal.classList.add('hidden');
+                        
+                        // 重置文件输入
+                        fileInput.value = '';
+                        
+                        // 显示成功消息
+                        showNotification('数据导入成功');
+                    };
+                } catch (e) {
+                    console.error("导入数据失败:", e);
+                    showNotification('数据导入失败，文件格式不正确', 'error');
+                    fileInput.value = '';
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // 初始化事件监听
+        function initEventListeners() {
+            // 移动端菜单按钮
+            document.getElementById('mobile-menu-btn').addEventListener('click', function() {
+                const mobileMenu = document.getElementById('mobile-menu');
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            // 保存数据按钮
+            document.getElementById('save-data-btn').addEventListener('click', saveData);
+            document.getElementById('mobile-save-data-btn').addEventListener('click', saveData);
+            
+            // 花朵录入按钮
+            document.getElementById('submit-flowers-btn').addEventListener('click', submitFlowerEntry);
+            document.getElementById('clear-selection-btn').addEventListener('click', clearFlowerSelection);
+            
+            // 搜索按钮
+            document.getElementById('search-flowers-btn').addEventListener('click', searchFlowerOwners);
+            
+            // 新增花朵按钮
+            document.getElementById('add-flower-btn').addEventListener('click', addNewFlower);
+            
+            // 新增成员按钮
+            document.getElementById('add-member-btn').addEventListener('click', addNewMember);
+            
+            // 成员搜索
+            document.getElementById('member-search').addEventListener('input', function(e) {
+                updateMemberList(e.target.value);
+            });
+            
+            // 管理员登录模态框
+            document.getElementById('close-login-modal').addEventListener('click', closeAdminLoginModal);
+            document.getElementById('submit-login-btn').addEventListener('click', submitAdminLogin);
+            
+            // 管理员设置模态框
+            document.getElementById('close-settings-modal').addEventListener('click', closeAdminSettingsModal);
+            document.getElementById('cancel-password-btn').addEventListener('click', closeAdminSettingsModal);
+            document.getElementById('submit-password-btn').addEventListener('click', submitPasswordChange);
+            
+            // 模态框通用关闭按钮
+            document.getElementById('close-modal').addEventListener('click', function() {
+                document.getElementById('modal').classList.add('hidden');
+            });
+            
+            document.getElementById('modal-cancel').addEventListener('click', function() {
+                document.getElementById('modal').classList.add('hidden');
+            });
+            
+            // 导出数据
+            document.getElementById('export-data-btn').addEventListener('click', exportData);
+            
+            // 导入数据
+            document.getElementById('import-data-btn').addEventListener('click', function() {
+                document.getElementById('import-file').click();
+            });
+            
+            // 点击模态框外部关闭
+            window.addEventListener('click', function(event) {
+                const loginModal = document.getElementById('admin-login-modal');
+                const settingsModal = document.getElementById('admin-settings-modal');
+                const modal = document.getElementById('modal');
+                
+                if (event.target === loginModal) {
+                    closeAdminLoginModal();
+                }
+                
+                if (event.target === settingsModal) {
+                    closeAdminSettingsModal();
+                }
+                
+                if (event.target === modal) {
+                    modal.classList.add('hidden');
+                }
+            });
+            
+            // 键盘事件 - Enter登录
+            document.getElementById('admin-password').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    submitAdminLogin();
+                }
+            });
+            
+            // 阻止表单默认提交行为
+            document.querySelectorAll('form').forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                });
+            });
+        }
+
+        // 初始化默认显示第一个标签页
+        switchTab(1);
+    </script>
+</body>
+</html>
